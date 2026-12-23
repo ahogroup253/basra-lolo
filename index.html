@@ -49,7 +49,9 @@ button:active{transform:scale(.97)}
 #game{padding:calc(6px + env(safe-area-inset-top)) 8px calc(6px + env(safe-area-inset-bottom));gap:6px}
 .topbar{display:flex;gap:6px;align-items:stretch}
 .chip{flex:1;background:rgba(0,0,0,.22);border:1.5px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px;min-width:0}
-.chip.active{border-color:#f0d27a;background:rgba(240,210,122,.16);box-shadow:0 0 0 1px rgba(240,210,122,.35) inset}
+.chip.active{border-color:#f0d27a;background:rgba(240,210,122,.12);box-shadow:0 0 0 1px rgba(240,210,122,.35) inset}
+.chip.active .sc{color:#fff}
+.chip.active .nm{color:#f0d27a}
 .chip .nm{font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip .st{font-size:11px;opacity:.8;margin-top:2px;white-space:nowrap}
 .chip .sc{font-size:17px;font-weight:900;color:#f0d27a;line-height:1.1}
@@ -534,7 +536,7 @@ const Net = (function () {
       else if (v.last.kind === 'jack') t = who + ' شال الأرض بالولد ' + cardTxt;
       else if (v.last.kind === 'komi') t = who + ' شال الأرض بالكومي ' + cardTxt;
       else t = who + ' أخد ' + v.last.taken.length + ' ورق بـ ' + cardTxt;
-      if (v.last.basra) t += ' — باصرة!';
+      if (v.last.basra) t += ' · باصرة!';
       msg.textContent = t;
     } else msg.textContent = '';
 
