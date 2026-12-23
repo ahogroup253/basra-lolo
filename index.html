@@ -5687,6 +5687,11 @@ const Net = (function () {
   }
   function clearSession() { LS.del('host'); LS.del('guest'); }
 
+  function setLobbyWait(txt) {
+    const w = document.querySelector('#lobby .waiting');
+    if (w) w.innerHTML = txt + '<span class="dots"></span>';
+  }
+
   function setConn(txt) {
     connDead = !!txt;
     const b = $('connBanner');
@@ -5708,6 +5713,7 @@ const Net = (function () {
         isHost = true; myIdx = 0;
         $('roomCode').textContent = code;
         setConn('');
+        setLobbyWait('مستني اللاعب التاني يدخل');
         saveHost();
         if (state && view) { show('game'); render(); } else { show('lobby'); }
       },
@@ -5762,12 +5768,18 @@ const Net = (function () {
           }, 900 + tries * 700);
           return;
         }
-        if (type === 'network' || type === 'server-error' || type === 'socket-error') {
-          if (keepCode && roomCode && tries < 3) {
-            hostTimer = setTimeout(function () { if (alive()) hostGame(roomCode, tries + 1, true); }, 2500);
+        if (type === 'network' || type === 'server-error' || type === 'socket-error' || !type) {
+          // سيرفر الاتصال المجاني بيزوغ أحيانًا — جرّب تاني لوحدك
+          if (tries < 8) {
+            const wait = Math.min(10000, 1500 + tries * 1200);
+            $('homeErr').textContent = '';
+            if (isHost) show('lobby');
+            setLobbyWait('بنحاول نفتح الغرفة…');
+            hostTimer = setTimeout(function () { if (alive()) hostGame(code, tries + 1, keepCode); }, wait);
             return;
           }
-          $('homeErr').textContent = 'السيرفر مش راضي يفتح الغرفة، جرب تاني بعد شوية.';
+          setLobbyWait('مستني اللاعب التاني يدخل');
+          $('homeErr').textContent = 'السيرفر مش راضي يفتح الغرفة دلوقتي، استنى شوية وجرب تاني.';
           show('home');
           return;
         }
