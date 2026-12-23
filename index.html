@@ -5325,6 +5325,10 @@ const Net = (function () {
       c.on('close', function () { cb.onClose(); });
       c.on('error', function (e) { cb.onError(e); });
     });
+    peer.on('disconnected', function () {
+      try { peer.reconnect(); } catch (e) {}
+      if (cb.onDisconnected) cb.onDisconnected();
+    });
     peer.on('error', function (e) { cb.onError(e); });
   }
 
@@ -5338,6 +5342,10 @@ const Net = (function () {
       conn.on('close', function () { cb.onClose(); });
       conn.on('error', function (e) { cb.onError(e); });
     });
+    peer.on('disconnected', function () {
+      try { peer.reconnect(); } catch (e) {}
+      if (cb.onDisconnected) cb.onDisconnected();
+    });
     peer.on('error', function (e) { cb.onError(e); });
   }
 
@@ -5346,8 +5354,9 @@ const Net = (function () {
     return false;
   }
   function isOpen() { return !!(conn && conn.open); }
+  function peerOpen() { return !!(peer && !peer.destroyed && peer.open); }
 
-  return { mkCode, host, join, send, isOpen, destroy: cleanup };
+  return { mkCode, host, join, send, isOpen, peerOpen, destroy: cleanup };
 })();
 
 </script>
@@ -5651,45 +5660,96 @@ const Net = (function () {
     if (!state) return;
     Net.send({ t: 'state', v: B.viewFor(state, 1 - myIdx) });
     view = B.viewFor(state, myIdx);
+    saveHost();
     render();
   }
 
+  /* ---------- جلسة محفوظة ---------- */
+  const LS = {
+    get(k) { try { return JSON.parse(localStorage.getItem('basra.' + k) || 'null'); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem('basra.' + k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem('basra.' + k); } catch (e) {} }
+  };
+  let guestName = '', guestOnline = false, connecting = false, reconnectTimer = null;
+
+  function saveHost() {
+    if (!isHost || !roomCode) return;
+    LS.set('host', { code: roomCode, name: myName, state: state, t: Date.now() });
+  }
+  function clearSession() { LS.del('host'); LS.del('guest'); }
+
+  function setConn(txt) {
+    connDead = !!txt;
+    const b = $('connBanner');
+    if (!b) return;
+    if (txt) b.textContent = txt;
+    b.classList.toggle('hidden', !txt);
+  }
+
   /* ---------- الاستضافة ---------- */
-  function hostGame(code, tries) {
+  function hostGame(code, tries, keepCode) {
     tries = tries || 0;
     Net.host(code, {
       onOpen: function () {
         roomCode = code;
         isHost = true; myIdx = 0;
         $('roomCode').textContent = code;
-        show('lobby');
+        setConn('');
+        saveHost();
+        if (state && view) { show('game'); render(); } else { show('lobby'); }
       },
       onConnect: function () {
-        // اللاعب التاني وصل
+        guestOnline = true;
+        setConn('');
+      },
+      onDisconnected: function () {
+        // signalling socket dropped — try to come back on the same room
+        if (isHost && roomCode) setTimeout(function () { if (isHost && roomCode) hostGame(roomCode, 0, true); }, 1500);
       },
       onData: function (d) {
         if (!d || !d.t) return;
         if (d.t === 'hello') {
-          const gname = (d.name || 'اللاعب التاني').slice(0, 12);
-          state = B.newGame([myName || 'هادي', gname], Math.random);
-          broadcast();
+          guestName = (d.name || 'اللاعب التاني').slice(0, 12);
+          guestOnline = true;
+          setConn('');
+          if (state) {
+            // نفس اللعبة: ابعته الوضع الحالي بدل ما تبدأ من الأول
+            Net.send({ t: 'state', v: B.viewFor(state, 1) });
+            view = B.viewFor(state, 0);
+            show('game');
+            render();
+          } else {
+            state = B.newGame([myName || 'هادي', guestName], Math.random);
+            lastAnimSig = ''; lastSeenBasra = 0;
+            broadcast();
+          }
         } else if (d.t === 'play' && state) {
           const r = B.play(state, 1, d.id);
           if (r.ok) broadcast();
           else Net.send({ t: 'err', msg: r.err });
         } else if (d.t === 'again' && state) {
           state = B.newGame(state.names, Math.random);
+          lastAnimSig = ''; lastSeenBasra = 0;
           broadcast();
         }
       },
-      onClose: function () { connDead = true; if (view) render(); },
+      onClose: function () {
+        guestOnline = false;
+        setConn('مستني ' + (guestName || 'اللاعب التاني') + ' يرجع… اللعبة محفوظة زي ما هي');
+        if (view) render();
+      },
       onError: function (e) {
         const type = e && e.type;
-        if (type === 'unavailable-id' && tries < 3) {
-          hostGame(Net.mkCode(), tries + 1);
+        if (type === 'unavailable-id' && tries < 8) {
+          // الغرفة القديمة لسه مسجلة — جرّب نفس الكود تاني
+          setTimeout(function () { hostGame(keepCode ? code : Net.mkCode(), tries + 1, keepCode); }, 1200 + tries * 600);
           return;
         }
         if (type === 'network' || type === 'server-error' || type === 'socket-error') {
+          if (keepCode && roomCode) {
+            setTimeout(function () { hostGame(roomCode, 0, true); }, 3000);
+            return;
+          }
           $('homeErr').textContent = 'السيرفر مش راضي يفتح الغرفة، جرب تاني بعد شوية.';
           show('home');
           return;
@@ -5703,42 +5763,84 @@ const Net = (function () {
   }
 
   /* ---------- الدخول ---------- */
-  function joinGame(code) {
-    if (!/^\d{4}$/.test(code)) { $('homeErr').textContent = 'الكود 4 أرقام'; return; }
-    $('homeErr').textContent = 'بندخل…';
+  function guestConnect(code, silent) {
+    if (connecting) return;
+    connecting = true;
+    setTimeout(function () { connecting = false; }, 9000);
     Net.join(code, {
       onOpen: function () {
-        isHost = false; myIdx = 1;
+        connecting = false;
+        isHost = false; myIdx = 1; roomCode = code;
+        LS.set('guest', { code: code, name: myName, t: Date.now() });
         Net.send({ t: 'hello', name: myName || 'لولو' });
+        setConn('');
         $('homeErr').textContent = '';
+        stopReconnect();
+        if (view) { show('game'); render(); }
       },
       onData: function (d) {
         if (!d) return;
-        if (d.t === 'state') { view = d.v; connDead = false; render(); }
-        else if (d.t === 'err') { toast(d.msg || 'مش متاح'); }
+        if (d.t === 'state') {
+          view = d.v;
+          setConn('');
+          show('game');
+          render();
+        } else if (d.t === 'err') { toast(d.msg || 'مش متاح'); }
       },
-      onClose: function () { connDead = true; if (view) render(); else { $('homeErr').textContent = 'الاتصال قطع'; show('home'); } },
+      onClose: function () {
+        connecting = false;
+        if (view) { setConn('الاتصال قطع · بنرجع…'); render(); }
+        startReconnect(code);
+      },
       onError: function (e) {
+        connecting = false;
         const type = e && e.type;
         if (type === 'peer-unavailable') {
+          if (silent || view) { startReconnect(code); return; }
           $('homeErr').textContent = 'مفيش غرفة بالكود ' + code + '، اتأكد إن صاحب الغرفة لسه فاتح اللعبة.';
-        } else {
-          $('homeErr').textContent = 'مش عارفين ندخل، جرب تاني.';
+          show('home');
+          return;
         }
+        if (silent || view) { startReconnect(code); return; }
+        $('homeErr').textContent = 'مش عارفين ندخل، جرب تاني.';
         show('home');
       }
     });
+  }
+
+  function startReconnect(code) {
+    if (reconnectTimer) return;
+    let n = 0;
+    if (view) setConn('الاتصال قطع · بنرجع…');
+    else $('homeErr').textContent = 'بنرجع للغرفة…';
+    reconnectTimer = setInterval(function () {
+      n++;
+      if (Net.isOpen()) { stopReconnect(); return; }
+      if (n > 40) {   // دقيقتين
+        stopReconnect();
+        setConn('مش قادرين نوصل · اقفل الصفحة وافتح اللينك تاني');
+        return;
+      }
+      guestConnect(code, true);
+    }, 3000);
+  }
+  function stopReconnect() {
+    if (reconnectTimer) { clearInterval(reconnectTimer); reconnectTimer = null; }
+    connecting = false;
   }
 
   /* ---------- أزرار ---------- */
   $('createBtn').addEventListener('click', () => {
     myName = ($('nameInput').value || '').trim() || 'هادي';
     $('homeErr').textContent = '';
-    hostGame(Net.mkCode(), 0);
+    state = null; view = null; guestName = '';
+    clearSession();
+    hostGame(Net.mkCode(), 0, false);
   });
   $('joinBtn').addEventListener('click', () => {
     myName = ($('nameInput').value || '').trim() || 'لولو';
-    joinGame(($('codeInput').value || '').trim());
+    $('homeErr').textContent = 'بندخل…';
+    guestConnect(($('codeInput').value || '').trim(), false);
   });
   $('copyBtn').addEventListener('click', () => {
     const link = location.origin + location.pathname + '?room=' + roomCode;
@@ -5748,10 +5850,12 @@ const Net = (function () {
       prompt('انسخ الرسالة:', txt);
     });
   });
-  $('backBtn').addEventListener('click', () => { Net.destroy(); show('home'); });
+  $('backBtn').addEventListener('click', () => { Net.destroy(); clearSession(); show('home'); });
   $('leaveBtn').addEventListener('click', () => {
     if (!confirm('تخرج من اللعبة؟')) return;
-    Net.destroy(); state = null; view = null; connDead = false;
+    Net.destroy(); stopReconnect(); clearSession();
+    state = null; view = null; guestName = '';
+    setConn('');
     show('home');
   });
   function openRules(from) {
@@ -5766,13 +5870,43 @@ const Net = (function () {
     });
   });
 
-  /* ---------- لينك الغرفة ---------- */
+  /* ---------- رجوع التاب ---------- */
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (isHost && roomCode && !Net.peerOpen()) {
+      // الشبكة بتنام والتاب مقفول — نفتح الغرفة تاني بنفس الكود
+      hostGame(roomCode, 0, true);
+    } else if (!isHost && roomCode && !Net.isOpen()) {
+      startReconnect(roomCode);
+    }
+  });
+
+  /* ---------- لينك الغرفة + استكمال الجلسة ---------- */
   const params = new URLSearchParams(location.search);
   const roomParam = params.get('room');
+  const savedGuest = LS.get('guest');
+  const savedHost = LS.get('host');
+  const fresh = (o, mins) => o && (Date.now() - (o.t || 0)) < mins * 60000;
+
   if (roomParam && /^\d{4}$/.test(roomParam)) {
     $('codeInput').value = roomParam;
-    $('homeErr').textContent = 'اكتب اسمك واضغط دخول';
-    setTimeout(() => $('nameInput').focus(), 300);
+    if (fresh(savedGuest, 180) && savedGuest.name) {
+      // نفس اللاعب راجع على نفس اللينك — ادخل على طول
+      myName = savedGuest.name;
+      guestConnect(roomParam, true);
+    } else {
+      $('homeErr').textContent = 'اكتب اسمك واضغط دخول';
+      setTimeout(() => $('nameInput').focus(), 300);
+    }
+  } else if (fresh(savedHost, 180)) {
+    // كان صاحب غرفة — افتحها تاني بنفس الكود ونفس اللعب
+    myName = savedHost.name || 'هادي';
+    roomCode = savedHost.code;
+    state = savedHost.state || null;
+    view = state ? B.viewFor(state, 0) : null;
+    isHost = true; myIdx = 0;
+    $('roomCode').textContent = roomCode;
+    hostGame(roomCode, 0, true);
   }
 })();
 
