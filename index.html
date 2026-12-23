@@ -13,9 +13,20 @@
 html,body{margin:0;height:100%;overflow:hidden}
 body{
   font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
-  background:radial-gradient(120% 90% at 50% 0%,#14664a 0%,#0b3d2e 55%,#07281e 100%);
+  background-color:#b07a45;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(70,35,10,.16) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(0deg, rgba(255,225,180,.07) 0 1px, transparent 1px 26px),
+    radial-gradient(90% 60% at 18% 6%, rgba(255,226,180,.30), transparent 62%),
+    radial-gradient(80% 55% at 86% 96%, rgba(60,28,6,.35), transparent 62%),
+    linear-gradient(180deg,#bb8650 0%,#a9713f 45%,#96602f 100%);
   color:#f4f1e8;user-select:none;touch-action:manipulation;
 }
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+#app{position:relative;z-index:1}
 #app{height:100dvh;display:flex;flex-direction:column}
 .screen{flex:1;display:flex;flex-direction:column;min-height:0;padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))}
 .hidden{display:none!important}
@@ -46,23 +57,29 @@ button:active{transform:scale(.97)}
 .dots::after{content:'…';animation:dots 1.4s steps(4,end) infinite}
 @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 /* game */
-#game{padding:calc(6px + env(safe-area-inset-top)) 8px calc(6px + env(safe-area-inset-bottom));gap:6px}
-.topbar{display:flex;gap:6px;align-items:stretch}
-.chip{flex:1;background:rgba(0,0,0,.22);border:1.5px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px;min-width:0}
-.chip.active{border-color:#f0d27a;background:rgba(240,210,122,.12);box-shadow:0 0 0 1px rgba(240,210,122,.35) inset}
-.chip.active .sc{color:#fff}
-.chip.active .nm{color:#f0d27a}
-.chip .nm{font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip .st{font-size:11px;opacity:.8;margin-top:2px;white-space:nowrap}
-.chip .sc{font-size:17px;font-weight:900;color:#f0d27a;line-height:1.1}
-.mid{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:74px}
-#turnLabel{font-size:12px;font-weight:900;color:#f0d27a;text-align:center;line-height:1.2}
-#roundLabel{font-size:10px;opacity:.6;margin-top:2px}
-.table{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:6px;
-  background:rgba(0,0,0,.16);border-radius:16px;border:1px solid rgba(255,255,255,.07);padding:8px;overflow:auto}
-.msg{font-size:13px;text-align:center;opacity:.85;min-height:18px}
-.hand{display:flex;gap:10px;justify-content:center;align-items:flex-start;padding:2px 0 4px;min-height:116px}
+#game{padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));gap:6px}
+.oppoRow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:2px 6px 0}
+.oppoHand{display:flex;gap:5px}
+.oppoHand .card{width:40px;height:58px;border-radius:4px}
+.deckPile{display:flex;flex-direction:column;align-items:center;gap:3px}
+.deckPile .card{width:44px;height:64px;border-radius:4px}
+.deckPile .cnt{font-size:11px;font-weight:700;color:#3a2410;text-shadow:0 1px 0 rgba(255,240,210,.5)}
+.boardRow{flex:1;min-height:0;display:flex;align-items:stretch;gap:2px}
+.sideScore{width:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  color:#fff7e6;text-shadow:0 2px 4px rgba(60,25,0,.55)}
+.sideScore .nm{font-size:12px;font-weight:900;opacity:.95;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sideScore .sc{font-size:26px;font-weight:900;line-height:1}
+.sideScore .mt{font-size:9.5px;opacity:.85;text-align:center;line-height:1.35}
+.sideScore.turn .sc{color:#ffe08a}
+.sideScore.turn .nm::after{content:' •'}
+.table{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:6px;
+  padding:6px;overflow:auto}
+.msg{font-size:12.5px;text-align:center;color:#fff3dc;text-shadow:0 1px 3px rgba(60,25,0,.6);min-height:17px;padding:0 8px}
+.hand{display:flex;gap:10px;justify-content:center;align-items:flex-start;padding:2px 0 4px;min-height:118px}
 .bottombar{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.bottombar .ghost{background:rgba(40,20,5,.35);border-color:rgba(255,240,210,.35)}
+.turnPill{align-self:center;font-size:11.5px;font-weight:900;color:#3a2410;background:rgba(255,236,196,.92);
+  border-radius:20px;padding:3px 12px;box-shadow:0 2px 6px rgba(60,25,0,.35)}
 /* cards */
 .card{position:relative;flex:0 0 auto;width:52px;height:75px;border-radius:3px;overflow:hidden;
   background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.45),0 0 0 .6px rgba(0,0,0,.4);
@@ -74,9 +91,9 @@ button:active{transform:scale(.97)}
 .card.dead{opacity:.82}
 .card.komi{box-shadow:0 2px 5px rgba(0,0,0,.45),0 0 0 2px rgba(212,160,23,.9)}
 .slot{display:flex;flex-direction:column;align-items:center;gap:4px}
-.pill{font-size:11px;font-weight:900;background:#1b8a5a;color:#fff;border-radius:8px;padding:2px 7px;
-  line-height:1.25;white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,.35)}
-.pill.basra{background:#d4a017;color:#241a05}
+.pill{font-size:10px;font-weight:700;background:rgba(30,16,4,.42);color:#ffe9b8;border-radius:7px;padding:1px 7px;
+  line-height:1.35;white-space:nowrap}
+.pill.basra{background:rgba(212,160,23,.85);color:#241a05}
 .mini{display:flex;gap:2px;margin-top:3px;flex-wrap:wrap}
 .mini i{display:block;width:11px;height:16px;border-radius:2px;overflow:hidden;background:#fff;
   box-shadow:0 1px 2px rgba(0,0,0,.4),0 0 0 .5px rgba(0,0,0,.4)}
@@ -4967,16 +4984,20 @@ That's all there is to it!
   </section>
 
   <section id="game" class="screen hidden">
-    <div class="topbar">
-      <div class="chip" id="chip0"></div>
-      <div class="mid"><div id="turnLabel"></div><div id="roundLabel"></div></div>
-      <div class="chip" id="chip1"></div>
+    <div class="oppoRow">
+      <div id="oppoHand" class="oppoHand"></div>
+      <div id="deckPile" class="deckPile"></div>
     </div>
-    <div id="table" class="table"></div>
+    <div class="boardRow">
+      <div class="sideScore" id="sideMe"></div>
+      <div id="table" class="table"></div>
+      <div class="sideScore" id="sideOpp"></div>
+    </div>
     <div id="msg" class="msg"></div>
     <div id="hand" class="hand"></div>
     <div class="bottombar">
       <button id="rulesBtn" class="ghost small">القواعد</button>
+      <div id="turnPill" class="turnPill"></div>
       <button id="leaveBtn" class="ghost small">خروج</button>
     </div>
     <div id="connBanner" class="banner hidden">الاتصال قطع · ارجع وابدأ من جديد</div>
@@ -5341,11 +5362,23 @@ const Net = (function () {
     const d = document.createElement('div');
     let cls = 'card';
     if (opts.hand) cls += ' h';
-    if (B.isKomi(c)) cls += ' komi';
+    if (opts.back) cls += ' back';
+    if (c && B.isKomi(c)) cls += ' komi';
     d.className = cls;
-    const id = (RANK_ID[c.r] || '1') + '_' + (SUIT_ID[c.s] || 'spade');
+    const id = opts.back ? 'back' : (RANK_ID[c.r] || '1') + '_' + (SUIT_ID[c.s] || 'spade');
     d.appendChild(cardSvg(id));
     return d;
+  }
+
+  function sideInfo(el, v, p, active) {
+    el.textContent = '';
+    el.className = 'sideScore' + (active ? ' turn' : '');
+    const nm = document.createElement('div'); nm.className = 'nm';
+    nm.textContent = v.names[p] + (p === v.you ? ' (إنت)' : '');
+    const sc = document.createElement('div'); sc.className = 'sc'; sc.textContent = v.scores[p];
+    const mt = document.createElement('div'); mt.className = 'mt';
+    mt.textContent = 'أكل ' + v.pileCounts[p] + ' · بصرة ' + v.basras[p];
+    el.append(nm, sc, mt);
   }
 
   /* ---------- الرسم ---------- */
@@ -5355,26 +5388,29 @@ const Net = (function () {
     show('game');
     $('connBanner').classList.toggle('hidden', !connDead);
 
-    for (let p = 0; p < 2; p++) {
-      const chip = $('chip' + p);
-      chip.className = 'chip' + (v.turn === p && v.phase === 'play' ? ' active' : '');
-      chip.textContent = '';
-      const nm = document.createElement('div'); nm.className = 'nm';
-      nm.textContent = v.names[p] + (p === v.you ? ' (إنت)' : '');
-      const sc = document.createElement('div'); sc.className = 'sc'; sc.textContent = v.scores[p];
-      const st = document.createElement('div'); st.className = 'st';
-      st.textContent = 'ورق ' + v.handCounts[p] + ' · أكل ' + v.pileCounts[p] + ' · بصرة ' + v.basras[p];
-      const mini = document.createElement('div');
-      mini.className = 'mini';
-      for (let i = 0; i < v.handCounts[p]; i++) { const mi = document.createElement('i'); mi.appendChild(cardSvg('back')); mini.append(mi); }
-      chip.append(nm, sc, st, mini);
+    const myTurn = v.phase === 'play' && v.turn === v.you && !connDead;
+    const opp = 1 - v.you;
+
+    const oh = $('oppoHand');
+    oh.textContent = '';
+    for (let i = 0; i < v.handCounts[opp]; i++) oh.append(cardEl(null, { back: true }));
+
+    const dp = $('deckPile');
+    dp.textContent = '';
+    if (v.deckCount > 0) {
+      dp.append(cardEl(null, { back: true }));
+      const cnt = document.createElement('div');
+      cnt.className = 'cnt';
+      cnt.textContent = v.deckCount + ' ورقة';
+      dp.append(cnt);
     }
 
-    const myTurn = v.phase === 'play' && v.turn === v.you && !connDead;
-    $('turnLabel').textContent = v.phase === 'play'
+    sideInfo($('sideMe'), v, v.you, v.turn === v.you && v.phase === 'play');
+    sideInfo($('sideOpp'), v, opp, v.turn === opp && v.phase === 'play');
+
+    $('turnPill').textContent = v.phase === 'play'
       ? (myTurn ? 'دورك' : 'دور ' + v.names[v.turn])
       : (v.phase === 'over' ? 'خلصت' : 'آخر الجولة');
-    $('roundLabel').textContent = 'جولة ' + v.round + ' · ' + v.scores[0] + '–' + v.scores[1];
 
     const tbl = $('table');
     tbl.textContent = '';
