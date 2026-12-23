@@ -61,7 +61,7 @@ button:active{transform:scale(.97)}
 .table{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:6px;
   background:rgba(0,0,0,.16);border-radius:16px;border:1px solid rgba(255,255,255,.07);padding:8px;overflow:auto}
 .msg{font-size:13px;text-align:center;opacity:.85;min-height:18px}
-.hand{display:flex;gap:8px;justify-content:center;align-items:flex-end;padding:2px 0 4px;min-height:104px}
+.hand{display:flex;gap:10px;justify-content:center;align-items:flex-start;padding:2px 0 4px;min-height:116px}
 .bottombar{display:flex;justify-content:space-between;gap:8px;align-items:center}
 /* cards */
 .card{position:relative;flex:0 0 auto;width:52px;height:75px;border-radius:3px;overflow:hidden;
@@ -73,9 +73,10 @@ button:active{transform:scale(.97)}
 .card.playable:active{transform:translateY(-8px)}
 .card.dead{opacity:.55}
 .card.komi{box-shadow:0 2px 5px rgba(0,0,0,.45),0 0 0 2px rgba(212,160,23,.9)}
-.card .badge{position:absolute;top:-7px;right:-7px;background:#1b8a5a;color:#fff;font-size:11px;font-weight:900;
-  border-radius:9px;padding:1px 6px;box-shadow:0 2px 5px rgba(0,0,0,.45);z-index:2}
-.card .badge.basra{background:#d4a017;color:#241a05}
+.slot{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pill{font-size:11px;font-weight:900;background:#1b8a5a;color:#fff;border-radius:8px;padding:2px 7px;
+  line-height:1.25;white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,.35)}
+.pill.basra{background:#d4a017;color:#241a05}
 .mini{display:flex;gap:2px;margin-top:3px;flex-wrap:wrap}
 .mini i{display:block;width:11px;height:16px;border-radius:2px;overflow:hidden;background:#fff;
   box-shadow:0 1px 2px rgba(0,0,0,.4),0 0 0 .5px rgba(0,0,0,.4)}
@@ -5403,20 +5404,23 @@ const Net = (function () {
     hand.textContent = '';
     v.hand.forEach(c => {
       const res = B.captureFor(c, v.table);
+      const slot = document.createElement('div');
+      slot.className = 'slot';
       const el = cardEl(c, { hand: true });
       if (myTurn) {
         el.classList.add('playable');
-        if (res.taken.length) {
-          const b = document.createElement('span');
-          b.className = 'badge' + (res.basra ? ' basra' : '');
-          b.textContent = res.basra ? 'بصرة' : '+' + res.taken.length;
-          el.append(b);
-        }
-        el.addEventListener('click', () => onCardTap(B.key(c)));
       } else {
         el.classList.add('dead');
       }
-      hand.append(el);
+      slot.append(el);
+      if (res.taken.length) {
+        const b = document.createElement('span');
+        b.className = 'pill' + (res.basra ? ' basra' : '');
+        b.textContent = res.basra ? 'بصرة +10' : 'هياخد ' + res.taken.length;
+        slot.append(b);
+      }
+      if (myTurn) slot.addEventListener('click', () => onCardTap(B.key(c)));
+      hand.append(slot);
     });
 
     // باصرة توست
