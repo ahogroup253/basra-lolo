@@ -5316,6 +5316,10 @@ const Net = (function () {
 
   function host(code, cb) {
     cleanup();
+    setTimeout(function () { startHost(code, cb); }, 320);
+  }
+
+  function startHost(code, cb) {
     try { peer = new Peer(PREFIX + code, PEER_CONFIG); } catch (e) { cb.onError(e); return; }
     peer.on('open', function () { cb.onOpen(code); });
     peer.on('connection', function (c) {
@@ -5334,6 +5338,10 @@ const Net = (function () {
 
   function join(code, cb) {
     cleanup();
+    setTimeout(function () { startJoin(code, cb); }, 320);
+  }
+
+  function startJoin(code, cb) {
     try { peer = new Peer(PEER_CONFIG); } catch (e) { cb.onError(e); return; }
     peer.on('open', function () {
       conn = peer.connect(PREFIX + code, { reliable: true });
@@ -5747,7 +5755,7 @@ const Net = (function () {
       onError: function (e) {
         if (!alive()) return;
         const type = e && e.type;
-        if (type === 'unavailable-id' && tries < 6) {
+        if (type === 'unavailable-id' && tries < (keepCode ? 2 : 5)) {
           const nextCode = keepCode ? code : Net.mkCode();
           hostTimer = setTimeout(function () {
             if (alive()) hostGame(nextCode, tries + 1, keepCode);
@@ -5852,7 +5860,8 @@ const Net = (function () {
     clearSession();
     $('roomCode').textContent = '....';
     show('lobby');
-    hostGame(Net.mkCode(), 0, false);
+    Net.destroy();
+    setTimeout(function () { hostGame(Net.mkCode(), 0, false); }, 380);
   });
   $('joinBtn').addEventListener('click', () => {
     myName = ($('nameInput').value || '').trim() || 'لولو';
