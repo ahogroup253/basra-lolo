@@ -5402,7 +5402,7 @@ const Net = (function () {
     el.textContent = '';
     el.className = 'sideScore' + (active ? ' turn' : '');
     const nm = document.createElement('div'); nm.className = 'nm';
-    nm.textContent = v.names[p] + (p === v.you ? ' (إنت)' : '');
+    nm.textContent = v.names[p];
     const sc = document.createElement('div'); sc.className = 'sc'; sc.textContent = v.scores[p];
     const mt = document.createElement('div'); mt.className = 'mt';
     mt.textContent = 'أكل ' + v.pileCounts[p] + ' · بصرة ' + v.basras[p];
