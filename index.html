@@ -104,7 +104,7 @@ button:active{transform:scale(.97)}
   <section id="home" class="screen">
     <div class="logo">🃏</div>
     <h1>باصرة لولو</h1>
-    <p class="sub">هادي و لولو — كل واحد من موبايله</p>
+    <p class="sub">هادي و لولو · كل واحد من موبايله</p>
     <input id="nameInput" placeholder="اسمك" maxlength="12" autocomplete="off">
     <button id="createBtn" class="primary">إنشاء لعبة أونلاين 🌐</button>
     <div class="joinRow">
@@ -117,7 +117,7 @@ button:active{transform:scale(.97)}
 
   <section id="lobby" class="screen hidden">
     <h2>اللعبة جاهزة 🃏</h2>
-    <div class="codeLabel">كود الغرفة — ابعته للتانية</div>
+    <div class="codeLabel">كود الغرفة · ابعته للتانية</div>
     <div id="roomCode" class="code">0000</div>
     <button id="copyBtn" class="primary">انسخ رسالة الدعوة 📋</button>
     <div class="waiting">مستني اللاعب التاني يدخل<span class="dots"></span></div>
@@ -137,7 +137,7 @@ button:active{transform:scale(.97)}
       <button id="rulesBtn" class="ghost small">القواعد</button>
       <button id="leaveBtn" class="ghost small">خروج</button>
     </div>
-    <div id="connBanner" class="banner hidden">الاتصال قطع — ارجع وابدأ من جديد</div>
+    <div id="connBanner" class="banner hidden">الاتصال قطع · ارجع وابدأ من جديد</div>
   </section>
 </div>
 
@@ -150,11 +150,11 @@ button:active{transform:scale(.97)}
       <li>في دورك تلعب <b>ورقة واحدة</b>.</li>
       <li><b>ورقة رقم:</b> تاخد كل اللي زيها على الأرض، وأي مجموعة أرقام مجموعها زي رقمها (9 تاخد 4+5، و5+4 لو الاتنين موجودين).</li>
       <li><b>البنت والشايب:</b> ياخدوا اللي زيهم بس.</li>
-      <li><b>الولد (J):</b> يكنس الأرض كلها — ومش بصرة.</li>
-      <li><b>7 الديناري (الكومي):</b> يكنس الأرض كلها — وتتحسب بصرة لو الأرض أرقام مجموعها 10 أو أقل ومن غير صور.</li>
+      <li><b>الولد (J):</b> يكنس الأرض كلها، ومش بصرة.</li>
+      <li><b>7 الديناري (الكومي):</b> يكنس الأرض كلها، وتتحسب بصرة لو الأرض أرقام مجموعها 10 أو أقل ومن غير صور.</li>
       <li><b>الباصرة:</b> تفضّي الأرض بورقة واحدة = <b>10 نقط</b>.</li>
       <li>لو ورقتك ملقيتش حاجة تاخدها، تفضل على الأرض.</li>
-      <li>لما الورق يخلص، توزيع جديد 4 لكل واحد — الأرض زي ما هي.</li>
+      <li>لما الورق يخلص، توزيع جديد 4 لكل واحد، والأرض زي ما هي.</li>
     </ul>
     <h3 style="margin-top:14px">الحساب في آخر الجولة</h3>
     <div class="row"><span>أكتر ورق (27 ورقة أو أكتر)</span><b>30</b></div>
@@ -613,7 +613,7 @@ const Net = (function () {
     if (r.carryNow) {
       const p = document.createElement('p');
       p.style.opacity = '.8';
-      p.textContent = 'الورق اتقسم بالتساوي — الـ30 معلّقة على الجولة الجاية (' + r.carryNow + ').';
+      p.textContent = 'الورق اتقسم بالتساوي، والـ30 معلّقة على الجولة الجاية (' + r.carryNow + ').';
       box.append(p);
     }
 
@@ -713,12 +713,12 @@ const Net = (function () {
           return;
         }
         if (type === 'network' || type === 'server-error' || type === 'socket-error') {
-          $('homeErr').textContent = 'السيرفر مش راضي يفتح الغرفة — جرب تاني بعد شوية.';
+          $('homeErr').textContent = 'السيرفر مش راضي يفتح الغرفة، جرب تاني بعد شوية.';
           show('home');
           return;
         }
         if (type === 'peer-unavailable') {
-          $('homeErr').textContent = 'مفيش غرفة بالكود ده — اتأكد من الكود أو اعمل لعبة جديدة.';
+          $('homeErr').textContent = 'مفيش غرفة بالكود ده، اتأكد من الكود أو اعمل لعبة جديدة.';
           show('home');
         }
       }
@@ -744,9 +744,9 @@ const Net = (function () {
       onError: function (e) {
         const type = e && e.type;
         if (type === 'peer-unavailable') {
-          $('homeErr').textContent = 'مفيش غرفة بالكود ' + code + ' — اتأكد إن صاحب الغرفة لسه فاتح اللعبة.';
+          $('homeErr').textContent = 'مفيش غرفة بالكود ' + code + '، اتأكد إن صاحب الغرفة لسه فاتح اللعبة.';
         } else {
-          $('homeErr').textContent = 'مش عارفين ندخل — جرب تاني.';
+          $('homeErr').textContent = 'مش عارفين ندخل، جرب تاني.';
         }
         show('home');
       }
