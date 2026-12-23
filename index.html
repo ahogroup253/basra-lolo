@@ -5908,6 +5908,11 @@ const Net = (function () {
     });
   });
 
+  /* ---------- قفل التاب ---------- */
+  window.addEventListener('pagehide', function () {
+    try { Net.destroy(); } catch (e) {}
+  });
+
   /* ---------- رجوع التاب ---------- */
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible') return;
