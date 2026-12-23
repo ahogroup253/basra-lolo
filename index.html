@@ -5770,8 +5770,8 @@ const Net = (function () {
         }
         if (type === 'network' || type === 'server-error' || type === 'socket-error' || !type) {
           // سيرفر الاتصال المجاني بيزوغ أحيانًا — جرّب تاني لوحدك
-          if (tries < 8) {
-            const wait = Math.min(10000, 1500 + tries * 1200);
+          if (tries < 6) {
+            const wait = Math.min(12000, 4000 + tries * 1500);
             $('homeErr').textContent = '';
             if (isHost) show('lobby');
             setLobbyWait('بنحاول نفتح الغرفة…');
