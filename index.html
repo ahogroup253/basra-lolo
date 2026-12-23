@@ -13,18 +13,21 @@
 html,body{margin:0;height:100%;overflow:hidden}
 body{
   font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
-  background-color:#b07a45;
+  background-color:#8a5a30;
   background-image:
-    repeating-linear-gradient(0deg, rgba(70,35,10,.16) 0 1px, transparent 1px 9px),
-    repeating-linear-gradient(0deg, rgba(255,225,180,.07) 0 1px, transparent 1px 26px),
-    radial-gradient(90% 60% at 18% 6%, rgba(255,226,180,.30), transparent 62%),
-    radial-gradient(80% 55% at 86% 96%, rgba(60,28,6,.35), transparent 62%),
-    linear-gradient(180deg,#bb8650 0%,#a9713f 45%,#96602f 100%);
+    radial-gradient(120% 85% at 50% -10%, rgba(255,228,180,.22), transparent 55%),
+    radial-gradient(95% 75% at 50% 108%, rgba(35,15,3,.5), transparent 62%),
+    repeating-linear-gradient(88deg, rgba(60,30,8,.10) 0 2px, rgba(255,220,170,.045) 2px 5px, transparent 5px 13px),
+    linear-gradient(160deg,#a56f3f 0%,#8d5a30 42%,#764722 100%);
   color:#f4f1e8;user-select:none;touch-action:manipulation;
 }
 body::before{
-  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;mix-blend-mode:multiply;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.42;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008 0.9' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.16;mix-blend-mode:soft-light;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.02' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23k)'/%3E%3C/svg%3E");
 }
 #app{position:relative;z-index:1}
 #app{height:100dvh;display:flex;flex-direction:column}
@@ -65,12 +68,16 @@ button:active{transform:scale(.97)}
 .deckPile .card{width:44px;height:64px;border-radius:4px}
 .deckPile .cnt{font-size:11px;font-weight:700;color:#3a2410;text-shadow:0 1px 0 rgba(255,240,210,.5)}
 .boardRow{flex:1;min-height:0;display:flex;align-items:stretch;gap:2px}
-.sideScore{width:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  color:#fff7e6;text-shadow:0 2px 4px rgba(60,25,0,.55)}
-.sideScore .nm{font-size:12px;font-weight:900;opacity:.95;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sideScore .sc{font-size:26px;font-weight:900;line-height:1}
+.sideScore{width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  color:#fff7e6;text-shadow:0 2px 4px rgba(60,25,0,.55);
+  background:linear-gradient(180deg,rgba(35,18,6,.34),rgba(35,18,6,.18));
+  border:1px solid rgba(255,235,200,.16);border-radius:14px;padding:8px 4px;margin:6px 0;
+  backdrop-filter:blur(1px)}
+.sideScore .nm{font-size:12.5px;font-weight:900;opacity:.95;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sideScore .sc{font-size:30px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
 .sideScore .mt{font-size:9.5px;opacity:.85;text-align:center;line-height:1.35}
-.sideScore.turn .sc{color:#ffe08a}
+.sideScore.turn{background:linear-gradient(180deg,rgba(255,214,120,.28),rgba(255,190,70,.12));border-color:rgba(255,214,120,.75);box-shadow:0 0 14px rgba(255,200,90,.35)}
+.sideScore.turn .sc{color:#ffe9a8}
 .sideScore.turn .nm::after{content:' •'}
 .table{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:6px;
   padding:6px;overflow:auto}
@@ -99,10 +106,29 @@ button:active{transform:scale(.97)}
   box-shadow:0 1px 2px rgba(0,0,0,.4),0 0 0 .5px rgba(0,0,0,.4)}
 .mini i svg{display:block;width:100%;height:100%}
 .empty{opacity:.35;font-size:13px;text-align:center;width:100%}
+/* fly animation */
+#flyLayer{position:fixed;inset:0;pointer-events:none;z-index:70}
+.card.fly{position:absolute;width:52px;height:75px;animation:fly .62s cubic-bezier(.35,.02,.75,.5) forwards}
+@keyframes fly{
+  0%{transform:translate(0,0) rotate(0deg) scale(1);opacity:1}
+  25%{transform:translate(calc(var(--dx)*.18),calc(var(--dy)*.12 - 18px)) rotate(calc(var(--rot)*.4)) scale(1.04)}
+  100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.55);opacity:0}
+}
+.floatScore{position:fixed;z-index:75;font-weight:900;font-size:20px;color:#ffe9a8;
+  text-shadow:0 2px 8px rgba(60,25,0,.8);pointer-events:none;animation:floatUp .95s ease-out forwards}
+@keyframes floatUp{0%{opacity:0;transform:translateY(6px) scale(.8)}25%{opacity:1;transform:translateY(-4px) scale(1.1)}100%{opacity:0;transform:translateY(-34px) scale(1)}}
 /* modals */
 .modal{position:fixed;inset:0;background:rgba(3,18,13,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;backdrop-filter:blur(3px)}
-.sheet{background:#0f3b2c;border:1.5px solid rgba(240,210,122,.35);border-radius:20px;padding:18px;max-width:420px;width:100%;
-  max-height:82dvh;overflow:auto;text-align:right}
+.sheet{background:linear-gradient(180deg,#241608,#180f06 60%,#120b04);border:1.5px solid rgba(240,210,122,.45);
+  border-radius:20px;padding:18px;max-width:420px;width:100%;max-height:82dvh;overflow:auto;text-align:right;
+  box-shadow:0 18px 50px rgba(0,0,0,.6);animation:sheetIn .22s ease-out}
+@keyframes sheetIn{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.winTitle{font-size:26px;font-weight:900;color:#f0d27a;text-align:center;margin:4px 0 10px}
+.winScore{display:flex;justify-content:center;gap:18px;align-items:flex-end;margin:8px 0 4px}
+.winScore .b{text-align:center}
+.winScore .b .n{font-size:13px;opacity:.85;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.winScore .b .v{font-size:34px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1}
+.winScore .b.win .v{color:#f0d27a}
 .sheet h3{margin:0 0 10px;font-size:20px;color:#f0d27a;font-weight:900}
 .sheet p,.sheet li{font-size:14px;line-height:1.7;margin:6px 0}
 .sheet ul{padding-inline-start:18px;margin:6px 0}
@@ -5004,6 +5030,8 @@ That's all there is to it!
   </section>
 </div>
 
+<div id="flyLayer"></div>
+
 <div id="rulesModal" class="modal hidden">
   <div class="sheet">
     <h3>إزاي تلعب باصرة</h3>
@@ -5327,7 +5355,7 @@ const Net = (function () {
   const $ = id => document.getElementById(id);
   const B = window.Basra;
   let isHost = false, myIdx = 0, myName = '', state = null, view = null;
-  let roomCode = null, connDead = false, rulesFrom = 'home', lastSeenBasra = 0;
+  let roomCode = null, connDead = false, rulesFrom = 'home', lastSeenBasra = 0, lastAnimSig = '';
 
   function show(id) {
     ['home', 'lobby', 'game'].forEach(s => $(s).classList.toggle('hidden', s !== id));
@@ -5422,6 +5450,11 @@ const Net = (function () {
       v.table.forEach(c => tbl.append(cardEl(c)));
     }
 
+    if (v.last && v.last.taken && v.last.taken.length) {
+      const sig = v.round + ':' + v.last.by + ':' + B.key(v.last.card) + ':' + v.pileCounts.join(',');
+      if (sig !== lastAnimSig) { lastAnimSig = sig; animateCapture(v); }
+    }
+
     const msg = $('msg');
     if (v.last) {
       const who = v.names[v.last.by];
@@ -5473,6 +5506,38 @@ const Net = (function () {
     if (v.phase === 'roundEnd') renderRound(v);
     $('overModal').classList.toggle('hidden', v.phase !== 'over');
     if (v.phase === 'over') renderOver(v);
+  }
+
+
+  function animateCapture(v) {
+    const layer = $('flyLayer');
+    if (!layer) return;
+    layer.textContent = '';
+    const tbl = $('table').getBoundingClientRect();
+    const cx = tbl.left + tbl.width / 2;
+    const cy = tbl.top + tbl.height / 2;
+    const toRight = v.last.by === v.you;
+    const endX = toRight ? window.innerWidth - 78 : 78;
+    const endY = cy - 26;
+    const cards = v.last.taken.slice(0, 6);
+    cards.forEach((c, i) => {
+      const el = cardEl(c);
+      el.classList.add('fly');
+      el.style.left = (cx - 26 + i * 4) + 'px';
+      el.style.top = (cy - 37 + i * 3) + 'px';
+      el.style.setProperty('--dx', (endX - cx) + 'px');
+      el.style.setProperty('--dy', (endY - cy) + 'px');
+      el.style.setProperty('--rot', ((toRight ? 1 : -1) * (10 + i * 6)) + 'deg');
+      el.style.animationDelay = (i * 45) + 'ms';
+      layer.append(el);
+    });
+    const fs = document.createElement('div');
+    fs.className = 'floatScore';
+    fs.textContent = '+' + v.last.taken.length + (v.last.basra ? ' بصرة!' : '');
+    fs.style.left = (endX - 34) + 'px';
+    fs.style.top = (endY - 10) + 'px';
+    layer.append(fs);
+    setTimeout(() => { layer.textContent = ''; }, 1100);
   }
 
   function renderRound(v) {
@@ -5535,18 +5600,28 @@ const Net = (function () {
   function renderOver(v) {
     const box = $('overBody');
     box.textContent = '';
-    const h = document.createElement('h3');
-    h.textContent = '🏆 ' + v.names[v.winner] + ' كسب!';
-    box.append(h);
-    const d = document.createElement('div'); d.className = 'row tot';
-    d.innerHTML = '<span>النتيجة</span><b>' + v.scores[0] + '</b><b>' + v.scores[1] + '</b>';
-    box.append(d);
+    const t = document.createElement('div');
+    t.className = 'winTitle';
+    t.textContent = '🏆 ' + v.names[v.winner] + ' كسب';
+    box.append(t);
+    const ws = document.createElement('div');
+    ws.className = 'winScore';
+    for (let p = 0; p < 2; p++) {
+      const b = document.createElement('div');
+      b.className = 'b' + (p === v.winner ? ' win' : '');
+      const n = document.createElement('div'); n.className = 'n'; n.textContent = v.names[p];
+      const val = document.createElement('div'); val.className = 'v'; val.textContent = v.scores[p];
+      b.append(n, val);
+      ws.append(b);
+    }
+    box.append(ws);
     const btn = document.createElement('button');
     btn.className = 'primary';
     if (isHost) {
       btn.textContent = 'العبوا تاني 🔁';
       btn.addEventListener('click', () => {
         state = B.newGame(state.names, Math.random);
+        lastAnimSig = '';
         broadcast();
       });
     } else {
@@ -5556,6 +5631,7 @@ const Net = (function () {
     }
     box.append(btn);
   }
+
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
   /* ---------- اللعب ---------- */
