@@ -74,9 +74,8 @@ button:active{transform:scale(.97)}
 .boardRow{flex:1;min-height:0;display:flex;align-items:stretch;gap:2px}
 .sideScore{align-self:center;width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   color:#fff7e6;text-shadow:0 2px 4px rgba(60,25,0,.55);
-  background:linear-gradient(180deg,rgba(35,18,6,.34),rgba(35,18,6,.18));
-  border:1px solid rgba(255,235,200,.16);border-radius:14px;padding:10px 5px;margin:6px 0;
-  backdrop-filter:blur(1px)}
+  background:linear-gradient(180deg,rgba(35,18,6,.46),rgba(35,18,6,.28));
+  border:1px solid rgba(255,235,200,.16);border-radius:14px;padding:10px 5px;margin:6px 0}
 .sideScore .nm{font-size:12px;font-weight:900;opacity:.95;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sideScore .sc{font-size:30px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
 .sideScore .mt{font-size:9.5px;opacity:.85;text-align:center;line-height:1.35}
@@ -92,21 +91,21 @@ button:active{transform:scale(.97)}
 .turnPill{align-self:center;font-size:11.5px;font-weight:900;color:#3a2410;background:rgba(255,236,196,.92);
   border-radius:20px;padding:3px 12px;box-shadow:0 2px 6px rgba(60,25,0,.35)}
 /* cards */
-.card{position:relative;flex:0 0 auto;width:52px;height:75px;
-  background:transparent;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45));
-  transition:transform .12s ease,filter .12s ease}
+.card{position:relative;flex:0 0 auto;width:52px;height:75px;border-radius:5px;
+  background:transparent;box-shadow:0 3px 5px rgba(0,0,0,.42);
+  transition:transform .12s ease,box-shadow .12s ease}
 .card svg{display:block;width:100%;height:100%;direction:ltr}
-.card.h{width:74px;height:107px}
-.card.playable{cursor:pointer;filter:drop-shadow(0 0 7px rgba(255,214,120,.85)) drop-shadow(0 7px 10px rgba(0,0,0,.55));
-  animation:playPulse 2.1s ease-in-out infinite}
-@keyframes playPulse{0%,100%{filter:drop-shadow(0 0 5px rgba(255,214,120,.55)) drop-shadow(0 7px 10px rgba(0,0,0,.55))}
-  50%{filter:drop-shadow(0 0 12px rgba(255,226,150,.95)) drop-shadow(0 7px 10px rgba(0,0,0,.55))}}
+.card.h{width:74px;height:107px;border-radius:6px}
+.card.playable{cursor:pointer;box-shadow:0 0 0 1.5px rgba(255,214,120,.55),0 6px 10px rgba(0,0,0,.5)}
+.card.playable::after{content:'';position:absolute;inset:-4px;border-radius:9px;pointer-events:none;
+  box-shadow:0 0 12px 3px rgba(255,214,120,.8);opacity:.4;animation:playPulse 2.1s ease-in-out infinite}
+@keyframes playPulse{0%,100%{opacity:.26}50%{opacity:.82}}
 .card.deal{animation:dealIn .42s cubic-bezier(.2,.85,.3,1) backwards}
 @keyframes dealIn{from{transform:translate(-90px,-210px) rotate(-12deg) scale(.45);opacity:0}
   to{transform:none;opacity:1}}
 .card.playable:active{transform:translateY(-8px)}
 .card.dead{opacity:.82}
-.card.komi{filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.card.komi{box-shadow:0 0 0 1px rgba(255,214,120,.35),0 3px 5px rgba(0,0,0,.42)}
 .slot{display:flex;flex-direction:column;align-items:center;gap:4px}
 .pill{font-size:10px;font-weight:700;background:rgba(30,16,4,.42);color:#ffe9b8;border-radius:7px;padding:1px 7px;
   line-height:1.35;white-space:nowrap}
@@ -131,7 +130,7 @@ button:active{transform:scale(.97)}
   34%{transform:translateY(-6px) scale(1)}
   100%{opacity:0;transform:translateY(-46px) scale(.95)}}
 /* modals */
-.modal{position:fixed;inset:0;background:rgba(3,18,13,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;backdrop-filter:blur(3px)}
+.modal{position:fixed;inset:0;background:rgba(3,18,13,.9);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .sheet{background:linear-gradient(180deg,#241608,#180f06 60%,#120b04);border:1.5px solid rgba(240,210,122,.45);
   border-radius:20px;padding:18px;max-width:420px;width:100%;max-height:82dvh;overflow:auto;text-align:right;
   box-shadow:0 18px 50px rgba(0,0,0,.6);animation:sheetIn .22s ease-out}
@@ -165,6 +164,9 @@ button:active{transform:scale(.97)}
 @keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
 .banner{background:rgba(198,40,40,.25);border:1px solid rgba(198,40,40,.5);color:#ffd9d9;font-size:13px;
   padding:8px;border-radius:10px;text-align:center;margin-top:4px}
+#diag{position:fixed;bottom:calc(4px + env(safe-area-inset-bottom));right:8px;z-index:90;
+  font-size:10px;font-weight:700;letter-spacing:.3px;color:#ffe9a8;background:rgba(20,10,2,.7);
+  border:1px solid rgba(255,214,120,.35);border-radius:8px;padding:2px 7px;direction:ltr;pointer-events:none}
 </style>
 </head>
 <body>
@@ -5318,6 +5320,8 @@ That's all there is to it!
 const Net = (function () {
   'use strict';
   let peer = null, conn = null;
+  let rttMs = 0, pathKind = '', pingTimer = null, pingSeq = 0, queue = [];
+  const pend = {};
   const PREFIX = 'basra-lolo-';
 
   function mkCode() { return String(Math.floor(1000 + Math.random() * 9000)); }
@@ -5325,23 +5329,102 @@ const Net = (function () {
   // STUN + TURN من Metered (نفس حساب ألعابهم)
   const TURN_USER = '5eb32e6bcf62af37a1dedc9b';
   const TURN_PASS = 'G8L7Xf+ALT3hDwdi';
+  // قائمة قصيرة عن قصد: كل سيرفر زيادة بيطوّل جمع الـICE على الموبايل
+  // UDP 443 + TCP 443 بيفتحوا على شبكات المحمول اللي بتقفل الباقي
   const PEER_CONFIG = {
     config: {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun.relay.metered.ca:80' },
-        { urls: 'turn:global.relay.metered.ca:80', username: TURN_USER, credential: TURN_PASS },
-        { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: TURN_USER, credential: TURN_PASS },
         { urls: 'turn:global.relay.metered.ca:443', username: TURN_USER, credential: TURN_PASS },
         { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: TURN_USER, credential: TURN_PASS }
-      ]
+      ],
+      iceCandidatePoolSize: 0,
+      bundlePolicy: 'max-bundle'
     }
   };
 
+  /* ---------- نبضة كل شوية: بتخلّي المسار صاحي وبتقيس السرعة ---------- */
+  function onInternal(d) {
+    if (!d || typeof d !== 'object') return false;
+    if (d.t === 'p') { rawSend({ t: 'q', n: d.n }); return true; }
+    if (d.t === 'q' && d.n != null) {
+      const t0 = pend[d.n];
+      if (t0 != null) { rttMs = Math.max(0, Math.round(performance.now() - t0)); delete pend[d.n]; }
+      return true;
+    }
+    return false;
+  }
+
+  function startPing() {
+    stopPing();
+    pingTimer = setInterval(function () {
+      if (!isOpen()) return;
+      const n = ++pingSeq;
+      pend[n] = performance.now();
+      rawSend({ t: 'p', n });
+      const now = performance.now();
+      for (const k in pend) { if (now - pend[k] > 8000) delete pend[k]; }
+    }, 3500);
+  }
+  function stopPing() {
+    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+    for (const k in pend) delete pend[k];
+    rttMs = 0; pathKind = '';
+  }
+
+  /* ---------- المسار: مباشر ولا عن طريق الريلاي ---------- */
+  function readPath() {
+    try {
+      const pc = conn && conn.peerConnection;
+      if (!pc || !pc.getStats) return;
+      pc.getStats(null).then(function (stats) {
+        let pair = null;
+        const local = {}, remote = {};
+        stats.forEach(function (r) {
+          if (r.type === 'candidate-pair' && (r.state === 'succeeded' || r.nominated || r.selected)) pair = r;
+          if (r.type === 'local-candidate') local[r.id] = r;
+          if (r.type === 'remote-candidate') remote[r.id] = r;
+        });
+        if (!pair) return;
+        const l = local[pair.localCandidateId] || {};
+        const rm = remote[pair.remoteCandidateId] || {};
+        pathKind = (l.candidateType === 'relay' || rm.candidateType === 'relay') ? 'relay' : 'direct';
+        if (pair.currentRoundTripTime) rttMs = Math.round(pair.currentRoundTripTime * 1000);
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function rawSend(obj) {
+    if (conn && conn.open) { try { conn.send(obj); return true; } catch (e) { return false; } }
+    return false;
+  }
+
+  // لو القناة لسه بتفتح، بنحفظ آخر الرسايل ونبعتها أول ما تفتح
+  function send(obj) {
+    if (rawSend(obj)) return true;
+    if (queue.length < 12) queue.push(obj);
+    return false;
+  }
+  function flush() {
+    while (queue.length && conn && conn.open) {
+      const m = queue.shift();
+      try { conn.send(m); } catch (e) { queue.unshift(m); return; }
+    }
+  }
+
+  function wire(c) {
+    c.on('data', function (d) { if (onInternal(d)) return; cb_current && cb_current.onData && cb_current.onData(d); });
+    c.on('close', function () { stopPing(); cb_current && cb_current.onClose && cb_current.onClose(); });
+    c.on('error', function (e) { cb_current && cb_current.onError && cb_current.onError(e); });
+  }
+  let cb_current = null;
+
   function cleanup() {
+    stopPing();
+    queue = [];
     try { if (conn) conn.close(); } catch (e) {}
     try { if (peer) peer.destroy(); } catch (e) {}
-    conn = null; peer = null;
+    conn = null; peer = null; cb_current = null;
   }
 
   function host(code, cb) {
@@ -5350,14 +5433,18 @@ const Net = (function () {
   }
 
   function startHost(code, cb) {
+    cb_current = cb;
     try { peer = new Peer(PREFIX + code, PEER_CONFIG); } catch (e) { cb.onError(e); return; }
     peer.on('open', function () { cb.onOpen(code); });
     peer.on('connection', function (c) {
       conn = c;
-      c.on('open', function () { cb.onConnect(); });
-      c.on('data', cb.onData);
-      c.on('close', function () { cb.onClose(); });
-      c.on('error', function (e) { cb.onError(e); });
+      wire(c);
+      c.on('open', function () {
+        flush();
+        startPing();
+        setTimeout(readPath, 1200);
+        cb.onConnect && cb.onConnect();
+      });
     });
     peer.on('disconnected', function () {
       try { peer.reconnect(); } catch (e) {}
@@ -5372,13 +5459,17 @@ const Net = (function () {
   }
 
   function startJoin(code, cb) {
+    cb_current = cb;
     try { peer = new Peer(PEER_CONFIG); } catch (e) { cb.onError(e); return; }
     peer.on('open', function () {
       conn = peer.connect(PREFIX + code, { reliable: true });
-      conn.on('open', function () { cb.onOpen(); });
-      conn.on('data', cb.onData);
-      conn.on('close', function () { cb.onClose(); });
-      conn.on('error', function (e) { cb.onError(e); });
+      wire(conn);
+      conn.on('open', function () {
+        flush();
+        startPing();
+        setTimeout(readPath, 1200);
+        cb.onOpen();
+      });
     });
     peer.on('disconnected', function () {
       try { peer.reconnect(); } catch (e) {}
@@ -5387,14 +5478,16 @@ const Net = (function () {
     peer.on('error', function (e) { cb.onError(e); });
   }
 
-  function send(obj) {
-    if (conn && conn.open) { try { conn.send(obj); } catch (e) {} return true; }
-    return false;
-  }
   function isOpen() { return !!(conn && conn.open); }
   function peerOpen() { return !!(peer && !peer.destroyed && peer.open); }
 
-  return { mkCode, host, join, send, isOpen, peerOpen, destroy: cleanup };
+  return {
+    mkCode, host, join, send, isOpen, peerOpen,
+    rtt: function () { return rttMs; },
+    path: function () { return pathKind; },
+    refreshPath: readPath,
+    destroy: cleanup
+  };
 })();
 
 </script>
@@ -5406,9 +5499,11 @@ const Net = (function () {
   const B = window.Basra;
   let isHost = false, myIdx = 0, myName = '', state = null, view = null;
   let roomCode = null, connDead = false, rulesFrom = 'home', lastSeenBasra = 0, lastAnimSig = '', lastDealRound = -1, lastWinShown = -1;
+  let pendingPlay = null, renderQueued = false, wakeLock = null;
 
   function show(id) {
     ['home', 'lobby', 'game'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+    if (id === 'game') keepAwake(); else dropAwake();
   }
   function toast(txt, ms) {
     const t = $('toast');
@@ -5471,14 +5566,36 @@ const Net = (function () {
   }
 
   /* ---------- الرسم ---------- */
+  // رسم واحد في الفريم: لو وصلت كذا رسالة ورا بعض بنرسم مرة
   function render() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(function () { renderQueued = false; paint(); });
+  }
+
+  /* ---------- الشاشة صاحية (مهم على الآيفون) ---------- */
+  function keepAwake() {
+    try {
+      if (!navigator.wakeLock || wakeLock) return;
+      navigator.wakeLock.request('screen').then(function (w) {
+        wakeLock = w;
+        w.addEventListener('release', function () { wakeLock = null; });
+      }).catch(function () { wakeLock = null; });
+    } catch (e) { wakeLock = null; }
+  }
+  function dropAwake() {
+    try { if (wakeLock) wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+  }
+
+  function paint() {
     if (!view) return;
     const v = view;
     const tableEls = [], handEls = [];
     show('game');
     $('connBanner').classList.toggle('hidden', !connDead);
 
-    const myTurn = v.phase === 'play' && v.turn === v.you && !connDead;
+    const myTurn = v.phase === 'play' && v.turn === v.you && !connDead && !pendingPlay;
     const opp = 1 - v.you;
 
     const oh = $('oppoHand');
@@ -5498,7 +5615,8 @@ const Net = (function () {
     sideInfo($('sideMe'), v, v.you, v.turn === v.you && v.phase === 'play');
     sideInfo($('sideOpp'), v, opp, v.turn === opp && v.phase === 'play');
 
-    $('turnPill').textContent = v.phase === 'play'
+    $('turnPill').textContent = pendingPlay ? 'بعتنا…'
+      : v.phase === 'play'
       ? (myTurn ? 'دورك' : 'دور ' + v.names[v.turn])
       : (v.phase === 'over' ? 'خلصت' : 'آخر الجولة');
 
@@ -5534,6 +5652,7 @@ const Net = (function () {
     const hand = $('hand');
     hand.textContent = '';
     v.hand.forEach(c => {
+      if (pendingPlay && pendingPlay === B.key(c)) return;   // الورقة طلعت قدامك على طول
       const res = B.captureFor(c, v.table);
       const slot = document.createElement('div');
       slot.className = 'slot';
@@ -5727,13 +5846,19 @@ const Net = (function () {
 
   /* ---------- اللعب ---------- */
   function onCardTap(id) {
-    if (connDead) return;
+    if (connDead || pendingPlay) return;
     if (isHost) {
       const r = B.play(state, myIdx, id);
       if (!r.ok) { toast(r.err); return; }
       broadcast();
     } else {
+      // بنلعبها على طول في الشاشة ونبعت — مش بنستنى الرد
+      pendingPlay = id;
+      render();
       Net.send({ t: 'play', id });
+      setTimeout(function () {
+        if (pendingPlay === id) { pendingPlay = null; render(); }
+      }, 7000);
     }
   }
   function broadcast() {
@@ -5885,11 +6010,12 @@ const Net = (function () {
       onData: function (d) {
         if (!d) return;
         if (d.t === 'state') {
+          pendingPlay = null;
           view = d.v;
           setConn('');
           show('game');
           render();
-        } else if (d.t === 'err') { toast(d.msg || 'مش متاح'); }
+        } else if (d.t === 'err') { pendingPlay = null; render(); toast(d.msg || 'مش متاح'); }
       },
       onClose: function () {
         connecting = false;
@@ -5995,6 +6121,18 @@ const Net = (function () {
       startReconnect(roomCode);
     }
   });
+
+  /* ---------- تشخيص الاتصال: زوّد ?diag=1 على اللينك ---------- */
+  if (new URLSearchParams(location.search).get('diag') === '1') {
+    const el = document.createElement('div');
+    el.id = 'diag';
+    document.body.append(el);
+    setInterval(function () {
+      if (Net.isOpen() && !Net.path()) Net.refreshPath();
+      const r = Net.rtt();
+      el.textContent = (Net.path() || '…') + ' · ' + (r ? r + 'ms' : '—');
+    }, 2000);
+  }
 
   /* ---------- لينك الغرفة + استكمال الجلسة ---------- */
   const params = new URLSearchParams(location.search);
