@@ -5568,7 +5568,9 @@ const Net = (function () {
 
   /* ---------- الرسم ---------- */
   // رسم واحد في الفريم: لو وصلت كذا رسالة ورا بعض بنرسم مرة
+  // (وفي تاب مخفي الـrAF بيتوقف، فارسم على طول)
   function render() {
+    if (document.hidden) { renderQueued = false; paint(); return; }
     if (renderQueued) return;
     renderQueued = true;
     requestAnimationFrame(function () { renderQueued = false; paint(); });
@@ -6117,6 +6119,7 @@ const Net = (function () {
   /* ---------- رجوع التاب ---------- */
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible') return;
+    render();                       // التاب كان مقفول: ارسم آخر حالة على طول
     if (isHost && roomCode && !Net.peerOpen() && !Net.isOpen()) {
       // الشبكة بتنام والتاب مقفول — نفتح الغرفة تاني بنفس الكود (بس لو مفيش لاعب متصل)
       hostGame(roomCode, 0, true);
