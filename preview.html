@@ -5329,17 +5329,18 @@ const Net = (function () {
   // STUN + TURN من Metered (نفس حساب ألعابهم)
   const TURN_USER = '5eb32e6bcf62af37a1dedc9b';
   const TURN_PASS = 'G8L7Xf+ALT3hDwdi';
-  // قائمة قصيرة عن قصد: كل سيرفر زيادة بيطوّل جمع الـICE على الموبايل
-  // UDP 443 + TCP 443 بيفتحوا على شبكات المحمول اللي بتقفل الباقي
+  // قائمة الـICE: STUN + TURN من Metered. سيبها كاملة — كل سيرفر زيادة
+  // بيدي فرصة أكبر للاتصال على شبكة بتحجب بورت أو بروتوكول معين
   const PEER_CONFIG = {
     config: {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun.relay.metered.ca:80' },
+        { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: TURN_USER, credential: TURN_PASS },
         { urls: 'turn:global.relay.metered.ca:443', username: TURN_USER, credential: TURN_PASS },
-        { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: TURN_USER, credential: TURN_PASS }
-      ],
-      iceCandidatePoolSize: 0,
-      bundlePolicy: 'max-bundle'
+        { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: TURN_USER, credential: TURN_PASS },
+        { urls: 'turn:global.relay.metered.ca:80', username: TURN_USER, credential: TURN_PASS }
+      ]
     }
   };
 
@@ -5921,6 +5922,8 @@ const Net = (function () {
       },
       onDisconnected: function () {
         if (!alive() || !isHost || !roomCode) return;
+        // اللاعب لسه متصل؟ ما نهدّش الغرفة عشان سوكيت السيرفر نام بس
+        if (Net.isOpen()) return;
         hostTimer = setTimeout(function () { if (alive() && isHost && roomCode) hostGame(roomCode, 0, true); }, 1500);
       },
       onData: function (d) {
@@ -6114,8 +6117,8 @@ const Net = (function () {
   /* ---------- رجوع التاب ---------- */
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible') return;
-    if (isHost && roomCode && !Net.peerOpen()) {
-      // الشبكة بتنام والتاب مقفول — نفتح الغرفة تاني بنفس الكود
+    if (isHost && roomCode && !Net.peerOpen() && !Net.isOpen()) {
+      // الشبكة بتنام والتاب مقفول — نفتح الغرفة تاني بنفس الكود (بس لو مفيش لاعب متصل)
       hostGame(roomCode, 0, true);
     } else if (!isHost && roomCode && !Net.isOpen()) {
       startReconnect(roomCode);
