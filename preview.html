@@ -5474,6 +5474,7 @@ const Net = (function () {
   function render() {
     if (!view) return;
     const v = view;
+    const tableEls = [], handEls = [];
     show('game');
     $('connBanner').classList.toggle('hidden', !connDead);
 
