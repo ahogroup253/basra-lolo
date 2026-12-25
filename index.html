@@ -5463,7 +5463,8 @@ const Net = (function () {
     cb_current = cb;
     try { peer = new Peer(PEER_CONFIG); } catch (e) { cb.onError(e); return; }
     peer.on('open', function () {
-      conn = peer.connect(PREFIX + code, { reliable: true });
+      try { conn = peer.connect(PREFIX + code, { reliable: true }); }
+      catch (e) { cb.onError(e); return; }
       wire(conn);
       conn.on('open', function () {
         flush();
@@ -5997,14 +5998,47 @@ const Net = (function () {
   }
 
   /* ---------- الدخول ---------- */
+  /* أرقام عربية/فارسية → إنجليزي، ونشيل أي حاجة مش رقم */
+  const AR_DIGITS = {'\u0660':'0','\u0661':'1','\u0662':'2','\u0663':'3','\u0664':'4','\u0665':'5','\u0666':'6','\u0667':'7','\u0668':'8','\u0669':'9','\u06F0':'0','\u06F1':'1','\u06F2':'2','\u06F3':'3','\u06F4':'4','\u06F5':'5','\u06F6':'6','\u06F7':'7','\u06F8':'8','\u06F9':'9'};
+  function normCode(v) {
+    return String(v == null ? '' : v)
+      .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (d) { return AR_DIGITS[d] || ''; })
+      .replace(/[^0-9]/g, '')
+      .slice(0, 4);
+  }
+
+  let joinTries = 0;
+
   function guestConnect(code, silent) {
     if (connecting) return;
+    code = normCode(code);
+    if (code.length !== 4) {
+      if (!silent) { $('homeErr').textContent = 'اكتب كود الغرفة ٤ أرقام'; show('home'); }
+      return;
+    }
     connecting = true;
-    setTimeout(function () { connecting = false; }, 9000);
+    let done = false, joinTimer = null;
+    const settle = function () {
+      done = true;
+      connecting = false;
+      if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+    };
+    const giveUp = function (msg) {
+      if (done) return;
+      settle();
+      try { Net.destroy(); } catch (e) {}
+      if (silent || view) { startReconnect(code); return; }
+      $('homeErr').textContent = msg;
+      show('home');
+    };
+    // مفيش فايدة نستنى للأبد: لو مفيش اتصال في 14 ثانية نبلّغه
+    joinTimer = setTimeout(function () { giveUp('مش قادرين ندخل · اتأكد إن صاحب الغرفة لسه فاتح اللعبة وجرب تاني'); }, 14000);
     Net.join(code, {
       onOpen: function () {
-        connecting = false;
+        if (done) return;
+        settle();
         isHost = false; myIdx = 1; roomCode = code;
+        joinTries = 0;
         LS.set('guest', { code: code, name: myName, t: Date.now() });
         Net.send({ t: 'hello', name: myName || 'لولو' });
         setConn('');
@@ -6023,22 +6057,30 @@ const Net = (function () {
         } else if (d.t === 'err') { pendingPlay = null; render(); toast(d.msg || 'مش متاح'); }
       },
       onClose: function () {
+        if (done) return;
         connecting = false;
         if (view) { setConn('الاتصال قطع · بنرجع…'); render(); }
         startReconnect(code);
       },
       onError: function (e) {
-        connecting = false;
+        if (done) return;
         const type = e && e.type;
         if (type === 'peer-unavailable') {
-          if (silent || view) { startReconnect(code); return; }
-          $('homeErr').textContent = 'مفيش غرفة بالكود ' + code + '، اتأكد إن صاحب الغرفة لسه فاتح اللعبة.';
-          show('home');
+          if (silent || view) { settle(); startReconnect(code); return; }
+          // الغرفة ممكن تكون لسه بتفتح عند صاحبها — جرّب كام مرة قبل ما تقول مش موجودة
+          if (joinTries < 2) {
+            joinTries++;
+            settle();
+            $('homeErr').textContent = 'بندخل…';
+            setTimeout(function () { guestConnect(code, false); }, 1600);
+            return;
+          }
+          joinTries = 0;
+          giveUp('مفيش غرفة بالكود ' + code + '، اتأكد إن صاحب الغرفة لسه فاتح اللعبة.');
           return;
         }
-        if (silent || view) { startReconnect(code); return; }
-        $('homeErr').textContent = 'مش عارفين ندخل، جرب تاني.';
-        show('home');
+        if (silent || view) { settle(); startReconnect(code); return; }
+        giveUp('مش عارفين ندخل، جرب تاني.');
       }
     });
   }
@@ -6078,10 +6120,18 @@ const Net = (function () {
     Net.destroy();
     setTimeout(function () { hostGame(Net.mkCode(), 0, false); }, 380);
   });
+  $('codeInput').addEventListener('input', () => {
+    const v = normCode($('codeInput').value);
+    if ($('codeInput').value !== v) $('codeInput').value = v;
+  });
   $('joinBtn').addEventListener('click', () => {
     myName = ($('nameInput').value || '').trim() || 'لولو';
+    const code = normCode($('codeInput').value);
+    $('codeInput').value = code;
+    if (code.length !== 4) { $('homeErr').textContent = 'اكتب كود الغرفة ٤ أرقام'; return; }
+    joinTries = 0;
     $('homeErr').textContent = 'بندخل…';
-    guestConnect(($('codeInput').value || '').trim(), false);
+    guestConnect(code, false);
   });
   $('copyBtn').addEventListener('click', () => {
     const link = location.origin + location.pathname + '?room=' + roomCode;
